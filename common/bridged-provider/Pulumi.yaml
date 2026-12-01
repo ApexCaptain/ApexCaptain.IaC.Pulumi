@@ -21,4 +21,4 @@ packages:
     version: 1.5.1
     parameters:
       - coder/coderd
-      - 0.0.30
+      - 0.0.31

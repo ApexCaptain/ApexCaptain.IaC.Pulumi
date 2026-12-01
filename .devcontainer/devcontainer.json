@@ -34,8 +34,11 @@
     // K9s
     "ghcr.io/rio/features/k9s:1": {},
 
-    // UV
-    "ghcr.io/jsburckhardt/devcontainer-features/uv:1": {},
+    // UV. feature 1.0.0의 latest 파싱이 한 줄 JSON에서 reactions 키 eyes를 버전으로 쓴다.
+    // https://github.com/astral-sh/uv/releases
+    "ghcr.io/jsburckhardt/devcontainer-features/uv:1": {
+      "version": "0.13.10"
+    },
 
     // Apt-get Packages
     "ghcr.io/devcontainers-extra/features/apt-get-packages:1": {
