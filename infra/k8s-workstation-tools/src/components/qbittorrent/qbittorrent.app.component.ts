@@ -381,6 +381,8 @@ export const QbittorrentAppComponent = utils.functions.defineComponent(
               labels: qbittorrentLabel,
             },
             spec: {
+              // PriorityClass — docs/issues/active/2026-09-13-priority-class-resource-protection.md
+              priorityClassName: 'workload-batch',
               terminationGracePeriodSeconds: 60,
               securityContext: {
                 fsGroup: 1000,

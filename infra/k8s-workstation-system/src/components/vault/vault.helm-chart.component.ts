@@ -46,6 +46,8 @@ interface VaultHelmChartComponentArgsShape {
     kubeconfig: string;
     bootstrapTokenEncryptionKey: string;
   };
+  /** 플랫폼 보호 티어. 기존 Kubespray `k8s-cluster-critical` 재사용 */
+  priorityClassName: string;
   providers: {
     kubernetes: kubernetes.Provider;
   };
@@ -316,6 +318,8 @@ export const VaultHelmChartComponent = utils.functions.defineComponent(
                 memory: '256Mi',
               },
             },
+            // PriorityClass — docs/issues/active/2026-09-13-priority-class-resource-protection.md
+            priorityClassName: args.priorityClassName,
 
             ha: {
               enabled: true,

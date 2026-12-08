@@ -1,6 +1,7 @@
 import * as nexus from '@common/nexus';
 import * as utils from '@common/utils/src';
 import { cloudflareContract } from '@infra/cloudflare/src/contract';
+import * as pulumi from '@pulumi/pulumi';
 import * as components from '../components';
 import { CertManagerPhase } from './cert-manager';
 import { authentikNames } from './constants';
@@ -10,11 +11,13 @@ import { SystemProviders } from './providers';
 export const deployMesh = (deps: {
   providers: SystemProviders;
   certManager: CertManagerPhase;
+  priorityClass: pulumi.Resource;
 }) => {
   const commonEsc = nexus.esc.commonEsc;
   const projectEsc = nexus.esc.k8sWorkstationSystemEsc;
   const { workstationK8sProvider } = deps.providers;
   const { certManagerResources } = deps.certManager;
+  const { priorityClass } = deps;
 
   // Jellyfin·qBittorrent SFTP — L4 direct gateway (HTTPS ingress와 별도 포트)
   const directGatewayPorts: utils.types.DeepPulumiInput<
@@ -69,10 +72,13 @@ export const deployMesh = (deps: {
         proxyOutpostName: authentikNames.proxyOutpostName,
         proxyOutpostProviderName: authentikNames.proxyOutpostProviderName,
       },
+      platformPriorityClassName:
+        components.priorityClass.PLATFORM_CRITICAL_PRIORITY_CLASS_NAME,
       providers: {
         kubernetes: workstationK8sProvider,
       },
     },
+    { dependsOn: [priorityClass] },
   );
 
   new components.istio.IstioCniRebootRepairComponent(

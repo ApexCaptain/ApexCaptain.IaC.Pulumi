@@ -10,7 +10,7 @@
 
 | 언제 | 할 일 | 문서 | 상태 |
 |---|---|---|---|
-| **2026-12 초 (기한 도래)** | kubelet eviction/reserved → `workload-batch` → Coder/qBit 부여 → 플랫폼은 기존 1e9 재사용. VPA 3차(2026-12-08) 완료 — **착수 가능** | [PriorityClass·eviction](issues/active/2026-09-13-priority-class-resource-protection.md) | 보류 |
+| **기한 도래 (진행중)** | PriorityClass IaC·백업 Job 반영됨. **남음:** 메인 PC에서 Kubespray로 kubelet(reserved 2Gi+2Gi·hard 2Gi·soft 4Gi) 적용 → configz·노드 Ready 확인. 운영 Coder 워크스페이스는 재시작 후 `workload-batch` | [PriorityClass·eviction](issues/active/2026-09-13-priority-class-resource-protection.md) | 진행중 |
 | **2027-01 초** | VPA 4차. grafana(1차 OVER)·qBit·coder 재확인. 직전 OVER 두 번째면 축소 | [VPA 월간](ops/vpa-monthly.md) | ops · 매월 초 |
 | **2027-01 말** | Vault CA 회전 방법론 재검토: A 적용 결과, 정기 회전 필요성, ①②(trust-manager 배포·VSO Reloader) 또는 ①②③(옛·새 CA 병행) 도입 여부 | [Vault CA 회전 신뢰 전파](issues/active/2026-10-25-vault-ca-rotation-trust-propagation.md) | 적용 · 2027-01 말 재검토 |
 

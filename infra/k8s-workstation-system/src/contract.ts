@@ -24,6 +24,7 @@ export const k8sWorkstationSystemContract = new nexus.classes.Contract(
     const providers = phases.deployProviders();
 
     const {
+      priorityClass,
       kata,
       gpuRuntimeClass,
       gpuOperatorHelmChart,
@@ -34,10 +35,14 @@ export const k8sWorkstationSystemContract = new nexus.classes.Contract(
     const { pcloudBackupPlatform } = backupPlatform;
 
     // Vault 서버는 mesh보다 먼저, 접근 경로(ingress·Provider)는 mesh 이후
-    const vaultServer = phases.deployVaultServer({ providers, certManager });
+    const vaultServer = phases.deployVaultServer({
+      providers,
+      certManager,
+      priorityClass,
+    });
     const { vaultHelmChart } = vaultServer;
 
-    const mesh = phases.deployMesh({ providers, certManager });
+    const mesh = phases.deployMesh({ providers, certManager, priorityClass });
     const { istioHelmChart, istioGateway } = mesh;
 
     const dataOperators = phases.deployDataOperators({ providers });

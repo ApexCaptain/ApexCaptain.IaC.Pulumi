@@ -16,11 +16,13 @@ import { SystemProviders } from './providers';
 export const deployVaultServer = (deps: {
   providers: SystemProviders;
   certManager: CertManagerPhase;
+  priorityClass: pulumi.Resource;
 }) => {
   const commonEsc = nexus.esc.commonEsc;
   const projectEsc = nexus.esc.k8sWorkstationSystemEsc;
   const { workstationK8sProvider, ociProvider } = deps.providers;
   const { certManagerHelmChart } = deps.certManager;
+  const { priorityClass } = deps;
 
   // Vault — mesh 밖 Helm, IaC Provider는 ingress mesh 경유 (OIDC는 후속)
   const vaultKms = new components.vault.VaultKmsComponent('vaultKms', {
@@ -64,11 +66,13 @@ export const deployVaultServer = (deps: {
         bootstrapTokenEncryptionKey:
           projectEsc.esc.vault.bootstrapTokenEncryptionKey,
       },
+      priorityClassName:
+        components.priorityClass.PLATFORM_CRITICAL_PRIORITY_CLASS_NAME,
       providers: {
         kubernetes: workstationK8sProvider,
       },
     },
-    { dependsOn: [vaultKms, certManagerHelmChart] },
+    { dependsOn: [vaultKms, certManagerHelmChart, priorityClass] },
   );
 
   // 클러스터 내부 Vault 주소 (backup Job·VSO·contract secret 공용)

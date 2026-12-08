@@ -1,5 +1,7 @@
 export * as cilium from './cilium';
 
+export * as priorityClass from './priority-class';
+
 export * as kata from './kata';
 
 export * as gpuOperator from './gpu-operator';
