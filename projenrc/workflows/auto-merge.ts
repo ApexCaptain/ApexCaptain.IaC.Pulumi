@@ -18,7 +18,9 @@ const SELF_JOB_NAME = 'Merge when validated';
  * - develop→main PR 은 head=develop. 머지 후 브랜치 자동 삭제는 ruleset(deletion)이 막는다.
  *   `--delete-branch`를 넘기지 않고 repo 설정 `deleteBranchOnMerge`에 맡긴다.
  * - 머지는 `WORKFLOW_TOKEN`(PAT)으로 한다. GITHUB_TOKEN 머지는 develop push 워크플로를 트리거하지 않는다.
- * - `pull_request_target`은 **base 브랜치**의 이 파일을 실행한다. PR 헤드를 checkout·실행하지 않는다.
+ * - `pull_request`를 쓴다. public 레포는 GitHub 기본 정책이 `pull_request_target`을 차단한다
+ *   (2026-12-02 enforce). same-repo PR이면 `WORKFLOW_TOKEN` secret도 `pull_request`에서 사용 가능.
+ *   fork PR은 secrets 없음 + `head.repo.full_name` 조건으로 스킵.
  */
 export function addAutoMergeWorkflow(
   rootProject: typescript.TypeScriptProject,
@@ -31,7 +33,7 @@ export function addAutoMergeWorkflow(
   });
 
   workflow.on({
-    pullRequestTarget: {
+    pullRequest: {
       branches: [src.constants.branches.develop, src.constants.branches.main],
       types: ['opened', 'reopened', 'ready_for_review', 'synchronize'],
     },

@@ -3,6 +3,7 @@ import path from 'node:path';
 import dedent from 'dedent';
 import _ from 'lodash';
 import { javascript, JsonFile, TextFile, typescript } from 'projen';
+import { PullRequestLintTrigger } from 'projen/lib/github';
 import { GithubCredentials } from 'projen/lib/github/github-credentials';
 import { ArrowParens } from 'projen/lib/javascript';
 import { RequirementsFile } from 'projen/lib/python';
@@ -162,6 +163,8 @@ const rootProject = new typescript.TypeScriptProject(
       // GitHub Project Options
       githubOptions: {
         pullRequestLintOptions: {
+          // public 레포 기본 정책이 pull_request_target 차단 (2026-12-02). same-repo면 pull_request로 충분.
+          trigger: PullRequestLintTrigger.PULL_REQUEST,
           semanticTitleOptions: {
             types: ['test', 'feat', 'fix', 'chore', 'dev'],
           },
