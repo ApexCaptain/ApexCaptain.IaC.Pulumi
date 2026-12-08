@@ -305,15 +305,15 @@ export const VaultHelmChartComponent = utils.functions.defineComponent(
                 name: vaultOciCredentialsSecretName,
               },
             ],
-            // VPA 2026-10-12: target 363Mi / upper 374Mi. 이전 limit이 target과 맞닿아 있었음
+            // VPA 2026-12-08 3차: target 156Mi / upper 158Mi (live ~113Mi). 2주기 연속 OVER → 축소
             resources: {
               requests: {
                 cpu: '100m',
-                memory: '384Mi',
+                memory: '192Mi',
               },
               limits: {
                 cpu: '500m',
-                memory: '512Mi',
+                memory: '256Mi',
               },
             },
 

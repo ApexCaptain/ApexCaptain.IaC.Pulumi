@@ -3,11 +3,12 @@
 | 항목 | 내용 |
 |---|---|
 | **등록일** | 2026-09-13 |
-| **재검토 예정** | **2026-12 초** — 그때 IaC·Ansible 착수. 그 전 적용 없음 |
+| **재검토 예정** | **2026-12 초** — 기한 도래. VPA 3차(2026-12-08) 완료 → **착수 가능** |
 | **영역** | workstation-0 단일 노드. `k8s-workstation-system/tools/apps` · Coder 템플릿 · Kubespray kubelet |
-| **관련 코드** | `infra/k8s-workstation-system` (우선순위 클래스·Helm), `infra/k8s-workstation-tools` (qBit, Coder `assets/coder/kata-ubuntu/*/main.tf` — 운영. `sysbox-ubuntu`는 2026-11-06까지 잔존), `ansible/workstation/inventory/group_vars/k8s_cluster/k8s-cluster.yml` |
+| **관련 코드** | `infra/k8s-workstation-system` (우선순위 클래스·Helm), `infra/k8s-workstation-tools` (qBit, Coder `assets/coder/kata-ubuntu/*/main.tf`), `ansible/workstation/inventory/group_vars/k8s_cluster/k8s-cluster.yml` |
 | **관련** | [VPA 월간 ops](../../ops/vpa-monthly.md) — request 재조정. 이력: [resolved](../resolved/2026-09-08-vpa-resource-rightsizing-followup.md). 이 이슈는 축출 순서·kubelet 가드레일 |
-| **상태** | **보류** — 2026-12 초까지 설계만 유지. 그때 진행 |
+| **상태** | **보류** — VPA 3차 반영됨. IaC·Ansible 미착수. 사용자 재개 시 진행 |
+| **점검일** | 2026-12-08 |
 
 ## 배경
 
@@ -26,11 +27,11 @@ workstation-0은 물리 RAM ~48GB(capacity ~46Gi) 단일 노드다. limits 합�
 
 | 항목 | 내용 |
 |---|---|
-| 노드 | workstation-0, K8s 1.35.9, RAM ~46Gi allocatable |
-| 기존 PriorityClass | `system-node-critical` 2000001000, `system-cluster-critical` 2000000000, `k8s-cluster-critical` 1000000000 (Kubespray), `longhorn-critical` 1000000000 (Longhorn Helm) |
+| 노드 | workstation-0, K8s **1.36.5**, containerd 2.3.7, RAM ~46Gi allocatable |
+| 기존 PriorityClass | `system-node-critical` 2000001000, `system-cluster-critical` 2000000000, `k8s-cluster-critical` 1000000000 (Kubespray), `longhorn-critical` 1000000000 (Longhorn Helm). **`workload-batch` 없음** |
 | kubelet reserved/eviction | `ansible/workstation/.../k8s-cluster.yml`에 미설정 |
 | 플랫폼 QoS | Vault 등 대다수 Burstable (request < limit) |
-| 희생 후보 request | qBit 4Gi (VPA ~283Mi, 과다). Coder는 limit/4 request라 피크 시 초과하기 쉬움 |
+| 희생 후보 request | qBit·Coder는 VPA 3차 스냅과 함께 재확인. Coder 운영은 `coder-kata-ubuntu`만 (Sysbox ns 없음) |
 
 ## 목표
 
@@ -110,3 +111,5 @@ Helm values 필드명은 사용 중 차트 버전으로 확인한다. `pilot.cni
 | 2026-09-13 | 출처 표기 제거. 이 이슈가 SSOT |
 | 2026-10-06 | LXCFS mount-recovery DaemonSet 삭제(0.2.8 self-heal). 이 레포 IaC가 명시하던 `system-node-critical` 사용처가 없음. 설계 변경 아님 |
 | 2026-10-31 | 현재 상태 노드 버전 1.35.9. Coder 착수 대상은 `kata-ubuntu` (Sysbox 템플릿은 잔존). VPA 2차(10-30) 반영됨, 12월에 3차와 같이 봄 |
+| 2026-12-08 | 재검토일 도래. 노드 **1.36.5**. PriorityClass 4개만(기존). `workload-batch`·kubelet reserved/eviction·IaC 부여 **없음**. Sysbox ns 없음(Kata만) |
+| 2026-12-08 | VPA 3차 완료(vault·applicationset·reloader 축소, argo server 상향). PriorityClass 착수 전제 충족. 상태 보류(사용자 재개 대기) |

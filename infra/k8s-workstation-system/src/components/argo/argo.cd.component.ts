@@ -276,15 +276,15 @@ export const ArgoCdComponent = utils.functions.defineComponent(
             },
           },
           server: {
-            // VPA 2026-10-12: target 156Mi / upper 181Mi
+            // VPA 2026-12-08 3차: target 237Mi / upper 241Mi. request < target → 상향
             resources: {
               requests: {
                 cpu: '50m',
-                memory: '192Mi',
+                memory: '256Mi',
               },
               limits: {
                 cpu: '500m',
-                memory: '256Mi',
+                memory: '320Mi',
               },
             },
           },
@@ -313,15 +313,15 @@ export const ArgoCdComponent = utils.functions.defineComponent(
             existingSecret: argoCdRedis.authSecretName,
           },
           applicationSet: {
-            // VPA 2026-10: target ~272Mi
+            // VPA 2026-12-08 3차: target 121Mi / upper 123Mi (live ~91Mi). 2주기 연속 OVER → 축소
             resources: {
               requests: {
                 cpu: '20m',
-                memory: '320Mi',
+                memory: '160Mi',
               },
               limits: {
                 cpu: '200m',
-                memory: '384Mi',
+                memory: '192Mi',
               },
             },
           },

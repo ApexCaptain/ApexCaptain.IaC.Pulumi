@@ -108,7 +108,7 @@ Missing requests: Longhorn CSI·UI·driver-deployer·engine-image, Authentik out
 - [x] `pulumi up` (system / tools / apps prod) 및 워크로드 Ready 확인
 - [x] 2026-10-30 2차 스냅·패치 (PoC 전)
 - [x] 2026-10-30 패치 `pulumi up` (system: grafana·vmsingle / apps: jellyfin) 및 Ready 확인
-- [ ] 2026-12 초 3차 스냅. vault·applicationset·reloader 두 번째 OVER면 축소
+- [x] 2026-12-08 3차 스냅. vault·applicationset·reloader 축소 + argo server 상향 — [ops](../../ops/vpa-monthly.md)
 
 ## 범위 밖
 

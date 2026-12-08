@@ -6,6 +6,7 @@
 | **영역** | `workstation-0` etcd (Kubespray `etcd_deployment_type: host` 기본값), `/etc/ssl/etcd/ssl/` |
 | **관련 코드** | `ansible/third_party/kubespray/roles/etcd_defaults/defaults/main.yml` (`force_etcd_cert_refresh`), `ansible/third_party/kubespray/roles/etcd/tasks/check_certs.yml`, `ansible/workstation/inventory/group_vars/` |
 | **상태** | **보류** — 원인 확인됨 (Kubespray 기본값). 기본값 유지(A) / `false` 오버라이드(B) 결정 대기 |
+| **점검일** | 2026-12-08 |
 
 ## 배경
 
@@ -76,3 +77,4 @@ A를 추천한다. 단일 노드라 Kubespray 실행 자체가 드물고, 실측
 |---|---|
 | 2026-11-06 | 등록. 1.36 업그레이드 중 3회 연속 재발급을 별도 이슈로 분리 (사용자). 원인: Kubespray `force_etcd_cert_refresh: true` 기본값. #13719 가설 배제 |
 | 2026-11-11 | 실측 대조. 원인·경로·인벤토리 없음·`42aebca4d` 유지 확인. 수정: leaf도 node 포함, `certificates_duration` 100년이라 A “만료 연장” 장점 삭제, A “etcd·apiserver 재시작” 단점 정정(11-06 etcd 미재시작·apiserver는 업그레이드 경로). 상태 보류 유지 |
+| 2026-12-08 | 재확인: 인벤토리 `force_etcd_cert_refresh` 오버라이드 없음. 노드 Ready `v1.36.5`. A/B 사용자 결정 대기. 상태 보류 유지 |
