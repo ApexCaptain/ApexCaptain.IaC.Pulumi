@@ -4,6 +4,9 @@
 kube_version: 1.36.5
 kube_owner: root
 
+# etcd leaf 인증서: Kubespray 기본 force_etcd_cert_refresh=true 유지 (실행마다 Gen_certs changed는 정상).
+# false로 오버라이드하지 말 것. @see docs/issues/resolved/2026-11-06-etcd-cert-regeneration-on-kubespray-run.md
+
 # Pod / Service CIDR
 kube_network_plugin: cilium
 kube_pods_subnet: "{{ lookup('env', 'WORKSTATION_BOOTSTRAP_KUBE_PODS_SUBNET_CIDR_BLOCK') }}"

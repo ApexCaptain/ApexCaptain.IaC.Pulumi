@@ -14,7 +14,7 @@
 - 2026-10-21 Phase 1 1.35.4 → 1.35.9, 2026-11-06 Kubespray `42aebca4d`로 1.35.9 재적용(Cilium 1.20.3·containerd 2.3.7) 후 같은 날 Phase 2 1.35.9 → **1.36.5**. 세 번 모두 failed=0, 공통 검증 체크리스트·`pulumi preview` 통과
 - Phase 2를 막던 Sysbox는 Kata로 이전 후 2026-11-06 제거 ([Sysbox 대체](2026-10-24-sysbox-runtime-replacement.md))
 - 진단 기준 갱신: Pluto target `1.37.0` (deprecated·removed API 없음), Nova 재생성
-- 후속 분리: [etcd 인증서 재발급](../active/2026-11-06-etcd-cert-regeneration-on-kubespray-run.md). 1.37 업그레이드는 범위 밖 (필요 시 새 이슈)
+- 후속: [etcd 인증서 재발급](2026-11-06-etcd-cert-regeneration-on-kubespray-run.md) — 2026-12-08 **A(기본값 유지)로 해결**. 1.37 업그레이드는 범위 밖 (필요 시 새 이슈)
 
 ## 배경
 
@@ -366,5 +366,5 @@ kubeadm은 minor 다운그레이드를 지원하지 않는다. 실패 시 복구
 | 2026-11-06 | Coder 워크스페이스(Kata) Start: Pod Running(restarts 0, istio-proxy sidecar), 게스트 커널 6.18.35, 내부 Docker 29.7.1(cgroup v2, overlayfs) `hello-world` OK. 재적용 검증 완료. 남은 일: 관찰 후 Phase 2 |
 | 2026-11-06 | Phase 2 실행 (관찰 생략, 사용자 결정). 1.36.1~1.36.5 패치 노트 차단 없음, etcd 복원 절차를 `/etc/etcd.env` 기준으로 재확인·문서화. 22:31 KST etcd 스냅샷(revision 98327021, 2953 keys, sha256 일치) → `tmp/snapshots/etcd-pre-1.36.5-20261106-223129/`. 워크스페이스 stop, qBit scale 0 → `kube_version: 1.36.5` → `pnpm kubespray:upgradeCluster -e '{"drain_nodes": false}'` 성공 (ok=676 changed=64 failed=0) |
 | 2026-11-06 | Phase 2 검증: 서버·노드 v1.36.5, 클라이언트 v1.37.2 skew 경고 없음. 비정상 Pod 0, 컨트롤 플레인·CoreDNS 교체, kube-vip VIP `/readyz` 200, Cilium OK·LB IP 유지, Longhorn 16 attached healthy, ambient 15008 LISTEN(coder·goldilocks·loki), VaultConnection valid, GPU 1, Coder `/healthz` 200, Kata 워크스페이스 기동·내부 Docker 29.9.3 `hello-world` OK. Argo Rollouts v1.10.2는 apiserver 교체 중 lease 조회 에러 후 리더 재획득, 이후 에러 0. deprecated API 요청은 core `v1 Endpoints`뿐(제거 예정 없음). `pulumi preview --refresh` 3스택: system 263 unchanged, tools·apps는 sftp keys-bootstrap Job 재생성 1건씩(기존 무관 차이). etcd admin·member 인증서는 **세 번째 연속 재발급** (#13719 반영 후에도) — 원인 확인 필요 |
-| 2026-11-06 | etcd 인증서 반복 재발급 원인 확인: Kubespray 기본값 `force_etcd_cert_refresh: true` (버그 아님). 위 "#13719로 해결" 기대는 틀림. [별도 이슈](../active/2026-11-06-etcd-cert-regeneration-on-kubespray-run.md)로 분리 |
+| 2026-11-06 | etcd 인증서 반복 재발급 원인 확인: Kubespray 기본값 `force_etcd_cert_refresh: true` (버그 아님). 위 "#13719로 해결" 기대는 틀림. [별도 이슈](2026-11-06-etcd-cert-regeneration-on-kubespray-run.md)로 분리 |
 | 2026-11-06 | Pluto target `1.36.0` → `1.37.0` (`.devcontainer/commands/initializeCommand.sh`, `scripts/generate-pluto-diagnosis.script.ts` 기본값). Pluto 1.37 기준 deprecated·removed API 없음. Nova 재생성. 사용자 결정으로 해결 처리·아카이브 |
