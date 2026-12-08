@@ -3,11 +3,11 @@
 | 항목 | 내용 |
 |---|---|
 | **등록일** | 2026-09-13 |
-| **재검토 예정** | kubelet Kubespray 적용 후 노드 Ready·configz 확인 |
+| **재검토 예정** | **2027-01-04** — 보호 대상 memory 실측 → Guaranteed QoS (`limit=request`). VPA 4차와 같은 주 |
 | **영역** | workstation-0 단일 노드. `k8s-workstation-system/tools/apps` · Coder 템플릿 · Kubespray kubelet |
 | **관련 코드** | `infra/k8s-workstation-system` (`priority-class`, Vault·Istio Helm), `infra/k8s-workstation-tools` (qBit, Coder `assets/coder/kata-ubuntu/*/main.tf`), `ansible/workstation/inventory/group_vars/k8s_cluster/k8s-cluster.yml` |
 | **관련** | [VPA 월간 ops](../../ops/vpa-monthly.md) — request 재조정. 이력: [resolved](../resolved/2026-09-08-vpa-resource-rightsizing-followup.md). 이 이슈는 축출 순서·kubelet 가드레일 |
-| **상태** | **진행중** — IaC(PriorityClass·부여·백업 Job) 반영 완료. kubelet 인벤토리 작성됨, **Kubespray 미적용** |
+| **상태** | **적용** — PriorityClass·kubelet 가드레일 라이브. Guaranteed만 실측 후 남음 |
 | **점검일** | 2026-12-08 |
 
 ## 배경
@@ -30,18 +30,18 @@ workstation-0은 물리 RAM ~48GB(capacity ~46Gi) 단일 노드다. limits 합�
 | 노드 | workstation-0, K8s **1.36.5**, containerd 2.3.7, capacity ~46Gi |
 | PriorityClass | 기존 4개 + **`workload-batch` (-100, Never)** 생성됨 |
 | 부여 | Vault·istiod → `k8s-cluster-critical`. ztunnel·istio-cni → 차트 기본 **`system-node-critical`**(더 높음, 유지). qBit·Coder 템플릿·백업 CronJob/Job → `workload-batch`(기존 Coder 워크스페이스는 재시작/재빌드 후 반영) |
-| kubelet (라이브) | evictionHard `memory.available=100Mi`(K8s 기본). reserved mem kube 256Mi + system 512Mi. **인벤토리는 2Gi/2Gi·hard 2Gi·soft 4Gi로 갱신됨 — Kubespray 미적용** |
+| kubelet (라이브) | reserved kube/system **2Gi+2Gi**. evictionHard memory **2Gi**. evictionSoft memory **4Gi** / grace **1m30s**. configz 확인 (2026-12-08 Kubespray) |
 | Guaranteed QoS | 미착수 (실측 후. 추측으로 limit=request 금지) |
 
 ### Working set 계산 (2026-12-08)
 
-계획 kubelet: reserved 4Gi (kube 2Gi + system 2Gi) + hard 2Gi.
+라이브 kubelet: reserved 4Gi (kube 2Gi + system 2Gi) + hard 2Gi.
 
 - capacity ≈ **47070 Mi**
-- 계획 headroom `(capacity − 4Gi − 2Gi)` ≈ **40926 Mi**
+- headroom `(capacity − 4Gi − 2Gi)` ≈ **40926 Mi**
 - 보호 대상 request 합(실측 Running): vault 192 + istiod 128 + ztunnel 64 + longhorn-manager 384 + cilium ~488 + coredns 70 ≈ **~1326 Mi** (cilium 단위 M 포함 시 ≈838~1326)
 
-**합 ≪ headroom** → 수용 기준 충족(계획값 기준).
+**합 ≪ headroom** → 수용 기준 충족.
 
 ## 목표
 
@@ -70,15 +70,15 @@ PriorityClass는 보조다. 본체는 kubelet이 커널 OOM보다 먼저 움직�
 | 신규 `workload-batch` | **-100** | `Never` | Coder 워크스페이스, qBittorrent, 백업 CronJob/Job |
 | 미지정 | 0 | — | Authentik, ingress, CNPG, 앱, 관측 |
 
-### kubelet (인벤토리 — 미적용)
+### kubelet (라이브)
 
-`k8s-cluster.yml`:
+`k8s-cluster.yml` → `pnpm kubespray:upgradeCluster -e '{"drain_nodes": false}'` (2026-12-08, ok=667 changed=62 failed=0):
 
 - `kube_memory_reserved` / `system_memory_reserved`: **2Gi**
 - `eviction_hard.memory.available`: **2Gi** (+ disk 기본 임계 유지)
 - `kubelet_config_extra_args.evictionSoft.memory.available`: **4Gi**, grace **1m30s**
 
-적용: 메인 PC에서 `pnpm kubespray:upgradeCluster` (Coder 워크스페이스 안 금지).
+Coder 워크스페이스 Pod 안에서의 실행은 금지(메인 PC/클러스터 밖 세션만).
 
 ### QoS
 
@@ -86,7 +86,7 @@ PriorityClass는 보조다. 본체는 kubelet이 커널 OOM보다 먼저 움직�
 
 ### 적용 순서
 
-1. ~~kubelet~~ → 인벤토리만. Kubespray 대기
+1. ~~kubelet 인벤토리 + Kubespray~~ (2026-12-08, configz 확인)
 2. ~~`workload-batch` 생성~~ (2026-12-08)
 3. ~~Coder·qBit 부여~~ (2026-12-08)
 4. ~~Vault / istiod `k8s-cluster-critical`~~. ztunnel은 차트 `system-node-critical` 유지
@@ -100,9 +100,9 @@ PriorityClass는 보조다. 본체는 kubelet이 커널 OOM보다 먼저 움직�
 - [x] qBittorrent `workload-batch`. Coder 템플릿 `workload-batch`(라이브 Pod는 재시작 후)
 - [x] 백업 CronJob/Job(`pvc-snapshot-archive`·`vault-raft-archive`) `workload-batch`
 - [x] Vault / istiod = `k8s-cluster-critical`. ztunnel = `system-node-critical`(동등 이상). Longhorn ≠ `system-node-critical`로 올리지 않음
-- [ ] kubelet eviction-hard·reserved **라이브 반영** (인벤토리 완료, Kubespray 대기)
+- [x] kubelet eviction-hard·reserved **라이브 반영** (configz: hard 2Gi, soft 4Gi, reserved 2Gi+2Gi). 노드 Ready
 - [x] working set 계산 (위 절)
-- [x] system·tools `pulumi up` 후 Vault·istiod·qBit Ready. kubelet은 Ansible 후 확인
+- [x] system·tools `pulumi up` 후 Vault·istiod·qBit Ready. kubelet Ansible 후 Ready 재확인
 
 ## 범위 밖
 
@@ -126,3 +126,5 @@ PriorityClass는 보조다. 본체는 kubelet이 커널 OOM보다 먼저 움직�
 | 2026-12-08 | **IaC 적용**: `workload-batch` 생성. Vault·istiod `k8s-cluster-critical`. qBit·Coder 템플릿 `workload-batch`. ztunnel/cni는 차트 `system-node-critical` 유지. system·tools prod up. qBit Ready |
 | 2026-12-08 | kubelet 인벤토리(reserved 2Gi+2Gi, hard 2Gi, soft 4Gi) 작성. **Kubespray 미실행** — 메인 PC에서 적용 필요. Guaranteed 미착수. 상태 **진행중** |
 | 2026-12-08 | 백업 CronJob/Job(`pvc-snapshot-archive`·`vault-raft-archive`)에 `workload-batch` 부여. 범위 밖 항목에서 제거 |
+| 2026-12-08 | **Kubespray**: `upgradeCluster -e '{"drain_nodes": false}'` 성공 (ok=667 changed=62 failed=0). configz hard 2Gi·soft 4Gi·reserved 2Gi+2Gi. 노드 Ready v1.36.5. qBit scale 0→1. 상태 **적용**. Guaranteed만 남음 |
+| 2026-12-08 | Guaranteed 재검토일을 **2027-01-04**로 확정 (VPA 4차와 같은 주). schedule 달력 반영 |

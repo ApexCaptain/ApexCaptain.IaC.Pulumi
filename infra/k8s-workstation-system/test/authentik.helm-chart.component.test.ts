@@ -131,4 +131,23 @@ describe('AuthentikHelmChartComponent', () => {
       storageClass: 'longhorn-ssd',
     });
   });
+
+  test('CNPG pins PG18 io_method=sync and max_connections=300', async () => {
+    const { dbCluster } = await inflate();
+    expect(dbCluster!.inputs.spec.postgresql.parameters).toEqual({
+      io_method: 'sync',
+      max_connections: '300',
+    });
+  });
+
+  test('server/worker AppArmor unconfined via podAnnotations', async () => {
+    const { release } = await inflate();
+    const values = release!.inputs.values;
+    expect(values.server.podAnnotations).toEqual({
+      'container.apparmor.security.beta.kubernetes.io/server': 'unconfined',
+    });
+    expect(values.worker.podAnnotations).toEqual({
+      'container.apparmor.security.beta.kubernetes.io/worker': 'unconfined',
+    });
+  });
 });

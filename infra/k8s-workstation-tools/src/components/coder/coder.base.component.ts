@@ -120,6 +120,7 @@ export const CoderBaseComponent = utils.functions.defineComponent(
           },
           spec: {
             instances: 1,
+            imageName: 'ghcr.io/cloudnative-pg/postgresql:18.4-system-trixie',
             bootstrap: {
               initdb: {
                 database: postgresqlDatabase,
@@ -132,6 +133,13 @@ export const CoderBaseComponent = utils.functions.defineComponent(
             storage: {
               size: args.pvc.postgresqlCluster.size,
               storageClass: args.pvc.postgresqlCluster.storageClass,
+            },
+            // PG18 io_method=sync + 접속 여유 (authentik-db와 동일 정책)
+            postgresql: {
+              parameters: {
+                io_method: 'sync',
+                max_connections: '300',
+              },
             },
             // idle ~79Mi
             resources: {
