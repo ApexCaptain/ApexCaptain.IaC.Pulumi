@@ -150,7 +150,7 @@ export const constants = (() => {
         name: 'coderd',
         converterVersion: terraformBridgeConverterVersion,
         providerSource: 'coder/coderd',
-        providerVersion: '0.0.30',
+        providerVersion: '0.0.31',
       }),
     },
   };

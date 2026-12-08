@@ -157,10 +157,11 @@ export const deployQbittorrent = (deps: { providers: ToolsProviders }) => {
               id: 'config',
               pvcName: qbittorrentApp.output.pvcs.config.name,
               schedule: {
-                cron: CronTime.everyDayAt(12),
+                // 수 12:00 KST — DR 4종 요일 분산
+                cron: CronTime.everyWednesdayAt(12),
                 timezone: Timezone['Asia/Seoul'],
               },
-              keepWithin: '10d',
+              keepWithin: '30d',
             },
           ],
         },

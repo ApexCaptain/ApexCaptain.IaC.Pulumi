@@ -220,10 +220,11 @@ export const k8sWorkstationAppsContract = new nexus.classes.Contract(
                       .longhornSsd,
                 },
                 schedule: {
-                  cron: CronTime.everyDayAt(12),
+                  // 목 12:00 KST — DR 4종 요일 분산
+                  cron: CronTime.everyThursdayAt(12),
                   timezone: Timezone['Asia/Seoul'],
                 },
-                keepWithin: '3d',
+                keepWithin: '30d',
                 worker: {
                   resources: {
                     requests: { cpu: '100m', memory: '512Mi' },

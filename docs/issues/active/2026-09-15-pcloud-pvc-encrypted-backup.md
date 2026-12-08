@@ -33,7 +33,7 @@
 | -------------------------------- | ---------------------------------------- |
 | pCloud ESC/Secret                | ESC sync 완료. system: NS / Secret / ConfigMap(`clusterName`) / Lease `dr`·`media` / `longhorn-snap` |
 | VolumeSnapshot / CSI snapshotter | 적용됨. NS `snapshot-controller` (Deployment 1/1, v8.6.0). VSC `longhorn-snap` (`driver.longhorn.io`, `type: snap`, Delete) |
-| 백업 CronJob/컴포넌트            | Vault raft·qBit·Vikunja dr + Jellyfin `jellyfin-config` (**`keepWithin=3d`**) — **매일 12:00 KST** (`dr` Lease). qBit/Vault/Vikunja `keepWithin=10d`. Jellyfin worker: `zstd -T1 -6`, limit 3Gi, `/work` 8Gi (2026-10-14) |
+| 백업 CronJob/컴포넌트            | Vault·Vikunja·qBit·Jellyfin config — **주 1회 12:00 KST 요일 분산** (월/화/수/목), 전부 **`keepWithin=30d`**. `dr` Lease. Jellyfin worker: `zstd -T1 -6`, limit 3Gi, `/work` 8Gi |
 | 구성 SSOT                        | 본 이슈 |
 | pCloud 용량 전략                 | POC 통과. Lane B는 유료 플랜 후 |
 | Coder 워크스페이스 PVC           | **보류 (2026-11-03)**. home·data·docker 모두 백업하지 않는다. 운영은 `coder-kata-ubuntu` `Primary-Kata`. 옛 Sysbox `Primary` PVC는 Bound 잔존 |
@@ -56,7 +56,7 @@
 | `coder/coder-postgresql-cluster-1`      | 10 Gi  | longhorn-ssd        | `pg_dump` (CNPG)                     | `k8s-backup/dr/coder-pg/`           |                         |
 | `authentik/authentik-db-1`              | 8 Gi   | longhorn-ssd        | `pg_dump` (CNPG)                     | `k8s-backup/dr/authentik-pg/`       | 2026-10-13 컷오버 후 라이브 |
 | `vikunja/vikunja-postgresql-cluster-1`  | 8 Gi   | longhorn-ssd        | `pg_dump`                            | `k8s-backup/dr/vikunja-pg/`         |                         |
-| `jellyfin/jellyfin-config`              | 5 Gi   | longhorn-ssd-retain | VolumeSnapshot 클론 후 tar           | `k8s-backup/dr/jellyfin-config/`    | 실사용 ~2.1 GiB. **`keepWithin=3d`** (2026-10-13) |
+| `jellyfin/jellyfin-config`              | 10 Gi  | longhorn-ssd-retain | VolumeSnapshot 클론 후 tar           | `k8s-backup/dr/jellyfin-config/`    | 실사용 ~2.1 GiB. **목 12:00 · `keepWithin=30d`** (2026-12-04) |
 | `vikunja/vikunja-data`                  | 2 Gi   | longhorn-ssd        | 동일                                 | `k8s-backup/dr/vikunja-data/`       |                         |
 | `qbittorrent/qbittorrent-config`        | 200 Mi | longhorn-ssd        | VolumeSnapshot 클론 후 tar           | `k8s-backup/workstation/dr/qbittorrent/qbittorrent-config/{ts}/` | **Phase 1 Cron 1순위** (무료 3 GB) |
 
@@ -153,7 +153,7 @@ Job 없이 플랫폼만:
 | 조각 | 위치 |
 |---|---|
 | ESC `pcloudBackup` | `common/nexus/src/esc/k8s-workstation-system.esc.ts` |
-| sync 매핑 | `scripts/sync-pulumi-esc.script.ts` ← `PCLOUD_*` |
+| sync 매핑 | `scripts/esc/sync.script.ts` ← `PCLOUD_*` |
 | Platform | `.../pcloud-backup/` — NS · Secret · ConfigMap(`clusterName`) · Lease `dr`/`media` · `longhorn-snap` |
 | contract output | `namespace` / `configMapName` / `credentialsSecretName` / `drLeaseName` / `mediaLeaseName` / `volumeSnapshotClassName` |
 
@@ -245,7 +245,7 @@ PCLOUD_CRYPT_PASSWORD=
 PCLOUD_CRYPT_PASSWORD2=
 ```
 
-ESC 스키마·`sync-pulumi-esc` 매핑은 Phase 2. Phase 1 POC는 위 env(또는 로컬 rclone.conf)만으로 가능.
+ESC 스키마·`scripts/esc/sync.script.ts` 매핑은 Phase 2. Phase 1 POC는 위 env(또는 로컬 rclone.conf)만으로 가능.
 
 권장 순서:
 
@@ -371,3 +371,6 @@ ESC 스키마·`sync-pulumi-esc` 매핑은 Phase 2. Phase 1 POC는 위 env(또�
 | 2026-11-11 | prod up 반영: system#652 (Vault Cron), tools#280 (qBit·Vikunja CM replace+Cron), apps#167 (Jellyfin). script ConfigMap에 `deleteBeforeReplace` 추가. 클러스터 실측: orch `timeout 600 apk`·`activeDeadlineSeconds=7200` |
 | 2026-11-12 | DR Slack `notifyOnSuccess` 플래그 추가(기본 true). Vault·qBit·Vikunja·Jellyfin 전부 `false`로 배포 — 성공 `#infra-info` 생략, 실패 `#infra-error`만. system#654 / tools#281(백업 `--target`) / apps#168. CronJob env·script CM 실측 |
 | 2026-11-12 | `#infra-error` 실패 경로 probe: Job `vault-backup-slack-error-probe` → `backup_slack_on_finish 42` → 채널에 `probe/slack-error` 수신 확인. Job 삭제 |
+| 2026-12-04 | Jellyfin DR 12:00 Cron 1차 orch `WORKER_WAIT_SEC=1800` timeout → Slack 실패. Job backoff 재시도로 12:39 성공 (`…/2026-12-04_123033`). 원인: 매일 12:00 4종 동시 기동·Lease/I/O 겹침 |
+| 2026-12-04 | DR 스케줄 **요일 분산**(주 1회 12:00 KST): Vault 월 · Vikunja 화 · qBit 수 · Jellyfin 목. retention 전부 **`keepWithin=30d`**. IaC 반영, prod `up` 대기 |
+| 2026-12-04 | prod 반영: system#688 (Vault Cron targeted; authentik Duplicate URN 경고 있으나 Cron updated), tools#293 (qBit·Vikunja), apps#172 (Jellyfin). 클러스터 실측: `0 12 * * 1/2/3/4` · `KEEP_WITHIN=30d` |

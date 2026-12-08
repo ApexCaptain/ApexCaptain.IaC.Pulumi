@@ -171,10 +171,11 @@ export const deployVaultAccess = (deps: {
       runOnceOnCreate: false,
       notifyOnSuccess: false,
       schedule: {
-        cron: CronTime.everyDayAt(12),
+        // 월 12:00 KST — DR 4종 요일 분산 (Lease·I/O 경합 완화)
+        cron: CronTime.everyMondayAt(12),
         timezone: Timezone['Asia/Seoul'],
       },
-      keepWithin: '10d',
+      keepWithin: '30d',
       platform: {
         namespace: pcloudBackupPlatform.output.namespace,
         configMapName: pcloudBackupPlatform.output.configMapName,
