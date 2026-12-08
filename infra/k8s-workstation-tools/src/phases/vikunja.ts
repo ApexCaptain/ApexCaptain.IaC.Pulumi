@@ -122,10 +122,11 @@ export const deployVikunja = (deps: { providers: ToolsProviders }) => {
             id: 'data',
             pvcName: vikunjaHelmChart.output.pvcs.data.name,
             schedule: {
-              cron: CronTime.everyDayAt(12),
+              // 화 12:00 KST — DR 4종 요일 분산
+              cron: CronTime.everyTuesdayAt(12),
               timezone: Timezone['Asia/Seoul'],
             },
-            keepWithin: '10d',
+            keepWithin: '30d',
           },
         ],
       },
