@@ -54,15 +54,15 @@ export const ReloaderHelmChartComponent = utils.functions.defineComponent(
         values: {
           reloader: {
             deployment: {
-              // VPA 2026-10-12: target 194Mi / upper 200Mi
+              // VPA 2026-12-08 3차: target 138Mi / upper 140Mi (live ~106Mi). 2주기 연속 OVER → 축소
               resources: {
                 requests: {
                   cpu: '20m',
-                  memory: '224Mi',
+                  memory: '160Mi',
                 },
                 limits: {
                   cpu: '200m',
-                  memory: '320Mi',
+                  memory: '224Mi',
                 },
               },
             },

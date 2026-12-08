@@ -5,7 +5,13 @@
 | **등록일** | 2026-11-06 |
 | **영역** | `workstation-0` etcd (Kubespray `etcd_deployment_type: host` 기본값), `/etc/ssl/etcd/ssl/` |
 | **관련 코드** | `ansible/third_party/kubespray/roles/etcd_defaults/defaults/main.yml` (`force_etcd_cert_refresh`), `ansible/third_party/kubespray/roles/etcd/tasks/check_certs.yml`, `ansible/workstation/inventory/group_vars/` |
-| **상태** | **보류** — 원인 확인됨 (Kubespray 기본값). 기본값 유지(A) / `false` 오버라이드(B) 결정 대기 |
+| **상태** | **해결** |
+| **해결일** | 2026-12-08 |
+| **점검일** | 2026-12-08 |
+
+## 해결 요약
+
+**A 채택 (2026-12-08):** `force_etcd_cert_refresh` upstream 기본 `true` 유지. 실행마다 leaf 재발급은 정상 동작. 인벤토리 오버라이드 없음. 주의사항은 `.rulesync/rules/kubespray-etcd-certs.md`와 `ansible/workstation/inventory/group_vars/k8s_cluster/k8s-cluster.yml` 주석.
 
 ## 배경
 
@@ -50,25 +56,16 @@ CA(`ca.pem`, 2026-06-17)는 바뀌지 않았고 etcd·apiserver는 정상이었�
 
 | 안 | 내용 | 장점 | 단점 |
 |---|---|---|---|
-| **A (추천)** | 기본값 유지. 재발급은 정상 동작으로 문서화 | upstream 기본 그대로. 추가 설정 없음 | 실행마다 leaf 파일 재작성(노이즈). 만료 연장 실익은 거의 없음(`certificates_duration` 100년) |
+| **A (추천·채택)** | 기본값 유지. 재발급은 정상 동작으로 문서화 | upstream 기본 그대로. 추가 설정 없음 | 실행마다 leaf 파일 재작성(노이즈). 만료 연장 실익은 거의 없음(`certificates_duration` 100년) |
 | B | `group_vars`에 `force_etcd_cert_refresh: false` | 불필요한 파일 재작성 없음. #13719 덕분에 존재 판정이 이제 정확 | upstream 기본에서 벗어남. 나중에 duration을 줄이면 만료 갱신을 따로 챙겨야 함 |
 
-A를 추천한다. 단일 노드라 Kubespray 실행 자체가 드물고, 실측상 leaf 재발급만으로 etcd가 재시작되지 않았다. 컨트롤 플레인 재시작은 업그레이드/kubeadm 쪽에서 따로 온다. 외부로 복사해 쓰는 etcd 클라이언트 인증서도 없다. 파일 재작성이 거슬리면 B.
+A를 추천·채택했다. 단일 노드라 Kubespray 실행 자체가 드물고, 실측상 leaf 재발급만으로 etcd가 재시작되지 않았다. 컨트롤 플레인 재시작은 업그레이드/kubeadm 쪽에서 따로 온다. 외부로 복사해 쓰는 etcd 클라이언트 인증서도 없다.
 
 ## 수용 기준
 
-- [ ] A/B 결정 (사용자)
-- [ ] B면 인벤토리에 오버라이드 추가 후 **다음** Kubespray 1회 실행에서 `Gen_certs` 태스크가 skip되는지 확인
-- [ ] A면 이 문서로 갈음하고 아카이브
-
-## 지금 가능한 일
-
-| 선택 | 지금 | 나중에 |
-|---|---|---|
-| A | 결정만 하면 즉시 아카이브 가능. 코드·Kubespray 불필요 | 없음 |
-| B | 인벤토리 오버라이드는 지금 추가 가능 | `Gen_certs` skip 검증은 다음 Kubespray 실행 때 |
-
-차단 조건은 **A/B 사용자 결정**뿐. 클러스터·서브모듈 상태는 작업 가능.
+- [x] A/B 결정 (사용자) — **A** (2026-12-08)
+- [x] ~~B면 인벤토리에 오버라이드…~~ — B 미채택
+- [x] A면 이 문서로 갈음하고 아카이브
 
 ## 타임라인
 
@@ -76,3 +73,5 @@ A를 추천한다. 단일 노드라 Kubespray 실행 자체가 드물고, 실측
 |---|---|
 | 2026-11-06 | 등록. 1.36 업그레이드 중 3회 연속 재발급을 별도 이슈로 분리 (사용자). 원인: Kubespray `force_etcd_cert_refresh: true` 기본값. #13719 가설 배제 |
 | 2026-11-11 | 실측 대조. 원인·경로·인벤토리 없음·`42aebca4d` 유지 확인. 수정: leaf도 node 포함, `certificates_duration` 100년이라 A “만료 연장” 장점 삭제, A “etcd·apiserver 재시작” 단점 정정(11-06 etcd 미재시작·apiserver는 업그레이드 경로). 상태 보류 유지 |
+| 2026-12-08 | 재확인: 인벤토리 `force_etcd_cert_refresh` 오버라이드 없음. 노드 Ready `v1.36.5`. A/B 사용자 결정 대기. 상태 보류 유지 |
+| 2026-12-08 | 사용자 **A 확정**. rulesync·inventory 주석 추가. 상태 **해결** → `docs/issues/resolved/` |

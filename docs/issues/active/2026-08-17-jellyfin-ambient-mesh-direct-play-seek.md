@@ -5,8 +5,9 @@
 | **발생** | 2026-07-18 (최초), 2026-08-17 (재현·원인 확정) |
 | **서비스** | Jellyfin (`jellyfin.ayteneve93.com`) |
 | **스택** | `k8s-workstation-apps` (PROD) |
-| **Istio** | 클러스터 1.30.7 (`proxyv2:1.30.7-distroless`), profile `ambient` (Jellyfin ns는 sidecar). 픽스 GA는 **1.32.0** (2026-11-09) |
-| **상태** | **완화** — sidecar (`istio-injection: enabled` + PeerAuthentication STRICT + Authz ingress SA). Envoy·Istio 이슈는 닫힘. 1.30.8에도 픽스 노트 없음 → ambient 재도입은 **Istio 1.32.0+** 업그레이드 후 이 이슈에서 검증 |
+| **Istio** | 클러스터·SSOT **1.30.8** (`proxyv2:1.30.8-distroless`), profile `ambient` (Jellyfin ns는 sidecar). 픽스 GA는 **1.32.0** (2026-11-09). **1.30.8에도 픽스 없음** |
+| **상태** | **완화** — sidecar (`istio-injection: enabled` + PeerAuthentication STRICT + Authz ingress SA). Envoy·Istio 이슈는 닫힘. ambient 재도입은 **Istio 1.32.0+** 업그레이드 후 이 이슈에서 검증 |
+| **점검일** | 2026-12-08 |
 
 ---
 
@@ -55,7 +56,7 @@ Gateway가 ambient in-mesh destination(Jellyfin namespace `dataplane-mode: ambie
 > Istio maintainer: ambient 전체 문제가 아니라 **Gateway 경유 + HBONE + mid-stream abort** 조합의 Envoy 버그.  
 > ([istio/istio#60074](https://github.com/istio/istio/issues/60074) 코멘트)
 
-Envoy 픽스 [envoyproxy/envoy#45198](https://github.com/envoyproxy/envoy/pull/45198)은 **2026-09-29 머지**. [istio/istio#60074](https://github.com/istio/istio/issues/60074)는 **2026-10-02 클로즈**. Istio 릴리스 노트 `hbone-stream-leak.yaml`(이슈 #60074)는 `master`(#62083)와 `release-1.32`(#62148)에만 있고, **1.32.0 GA(2026-11-09)** 에 포함됐다. `1.30.8` / `1.31.4` 태그에는 동일 노트 없음(404). 클러스터·SSOT(`common/utils` `istioVersion`)는 아직 **1.30.7**. Ambient 재도입은 **1.32.0+ `proxyv2`로 올린 뒤** 이 이슈에서 검증.
+Envoy 픽스 [envoyproxy/envoy#45198](https://github.com/envoyproxy/envoy/pull/45198)은 **2026-09-29 머지**. [istio/istio#60074](https://github.com/istio/istio/issues/60074)는 **2026-10-02 클로즈**. Istio 릴리스 노트 `hbone-stream-leak.yaml`(이슈 #60074)는 `master`(#62083)와 `release-1.32`(#62148)에만 있고, **1.32.0 GA(2026-11-09)** 에 포함됐다. `1.30.8` / `1.31.4` 태그에는 동일 노트 없음(404). 클러스터·SSOT(`common/utils` `istioVersion`)는 **1.30.8**(2026-12-01 차트 범프). Ambient 재도입은 **1.32.0+ `proxyv2`로 올린 뒤** 이 이슈에서 검증.
 
 ### 조사 중 배제된 가설
 
@@ -135,6 +136,15 @@ kubectl rollout restart deploy/istio-ingressgateway -n istio-system
 - `https://jellyfin.ayteneve93.com/health` → HTTP/2 200 `Healthy` (`server: istio-envoy`).
 - upstream: Istio **1.32.0** GA에 `hbone-stream-leak` 노트 확인. **1.30.8에는 없음**.
 
+### 2026-12-08 (재확인)
+
+- SSOT·클러스터 Istio **1.30.8** (2026-12-01 Helm 범프). `hbone-stream-leak` 노트·릴리스 본문 언급 **없음** → ambient 트리거 불변.
+- ns `jellyfin`: `istio-injection: enabled`, ambient 라벨 없음.
+- Pod `jellyfin-fd8d9979-5jvhl` Ready (age ~16d). 앱 `jellyfin:12.4`, native sidecar `proxyv2:1.30.8-distroless` (init `istio-proxy`/`istio-validation`).
+- `PeerAuthentication/default` STRICT, `AuthorizationPolicy/jellyfin` ALLOW 유지.
+- control plane: istiod·ingressgateway app `1.30.8`.
+- `https://jellyfin.ayteneve93.com/health` → 200.
+
 ---
 
 ## 추후: Ambient 모드 재활성화
@@ -144,7 +154,7 @@ Jellyfin을 다시 `istio.io/dataplane-mode: ambient`로 올리려면 아래가 
 - [x] [envoyproxy/envoy#45198](https://github.com/envoyproxy/envoy/pull/45198) 머지 (2026-09-29)
 - [x] [istio/istio#60074](https://github.com/istio/istio/issues/60074) 클로즈 (2026-10-02)
 - [x] Istio 릴리스에 픽스 노트 포함 — **1.32.0** GA (2026-11-09). `hbone-stream-leak.yaml` / cherry-pick #62148
-- [ ] 클러스터·SSOT `istioVersion`을 **1.32.0+** 로 업그레이드 (현재 1.30.7. 1.30.8은 픽스 미포함)
+- [ ] 클러스터·SSOT `istioVersion`을 **1.32.0+** 로 업그레이드 (현재 1.30.8. 패치 라인에 픽스 미포함)
 - [ ] Direct Play + 시크 스트레스 (mp4/mkv, 연속 시크 10회+)
 - [ ] Gateway `rq_active` vs `cx_active` 1:1 고착 여부
 
@@ -219,3 +229,4 @@ flowchart LR
 | 2026-11-04 | upstream 재확인: Envoy #45198 머지·Istio #60074 클로즈. 클러스터 Istio 1.30.7 / `proxyv2:1.30.7-distroless`. 해당 Envoy SHA에 픽스 없음 → 트리거를 «픽스 포함 proxyv2 업그레이드»로 갱신. Jellyfin sidecar 완화 유지 (Pod Ready, ns `istio-injection: enabled`) |
 | 2026-11-09 | Istio **1.32.0** GA. `hbone-stream-leak` 릴리스 노트 포함 (이슈 #60074) |
 | 2026-11-11 | 재확인: 클러스터·SSOT 여전히 1.30.7. Jellyfin sidecar 완화 유지 (`3/3 Ready`, STRICT+Authz, `/health` 200). **1.30.8에는 픽스 노트 없음** → 트리거를 «1.32.0+ 업그레이드»로 구체화 |
+| 2026-12-08 | 재확인: SSOT·클러스터 **1.30.8**. Jellyfin `12.4` + native sidecar `proxyv2:1.30.8`. STRICT+Authz·`/health` 200. **1.30.8에도 픽스 없음** → ambient 재도입 트리거 불변 (1.32.0+) |

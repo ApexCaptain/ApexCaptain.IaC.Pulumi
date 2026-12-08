@@ -246,6 +246,8 @@ resource "kubernetes_deployment_v1" "main" {
         }
       }
       spec {
+        // PriorityClass — docs/issues/active/2026-09-13-priority-class-resource-protection.md
+        priority_class_name  = "workload-batch"
         runtime_class_name   = var.runtime_class_name
         enable_service_links = false
         security_context {

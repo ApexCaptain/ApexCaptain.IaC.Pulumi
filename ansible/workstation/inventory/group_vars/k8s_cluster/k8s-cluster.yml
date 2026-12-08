@@ -4,6 +4,9 @@
 kube_version: 1.36.5
 kube_owner: root
 
+# etcd leaf 인증서: Kubespray 기본 force_etcd_cert_refresh=true 유지 (실행마다 Gen_certs changed는 정상).
+# false로 오버라이드하지 말 것. @see docs/issues/resolved/2026-11-06-etcd-cert-regeneration-on-kubespray-run.md
+
 # Pod / Service CIDR
 kube_network_plugin: cilium
 kube_pods_subnet: "{{ lookup('env', 'WORKSTATION_BOOTSTRAP_KUBE_PODS_SUBNET_CIDR_BLOCK') }}"
@@ -50,6 +53,26 @@ supplementary_addresses_in_ssl_keys:
   - "{{ lookup('env', 'WORKSTATION_DOMAIN_IPTIME') }}"
 
 kubeconfig_localhost: false
+
+# kubelet 가드레일 — PriorityClass보다 먼저 커널 OOM을 막는다.
+# Kubespray는 kube_reserved/system_reserved 플래그와 무관하게 *Reserved 값을 kubelet-config에 항상 쓴다.
+# eviction_hard를 지정하면 맵 전체가 대체되므로 disk 기본 임계도 같이 명시.
+# 적용: 메인 PC에서 pnpm kubespray:upgradeCluster (워크스페이스 안 실행 금지).
+# @see docs/issues/active/2026-09-13-priority-class-resource-protection.md
+kube_memory_reserved: "2Gi"
+system_memory_reserved: "2Gi"
+eviction_hard:
+  memory.available: "2Gi"
+  nodefs.available: "10%"
+  nodefs.inodesFree: "5%"
+  imagefs.available: "15%"
+  imagefs.inodesFree: "5%"
+# soft는 Kubespray 전용 변수 없음 → kubelet-config 추가 인자
+kubelet_config_extra_args:
+  evictionSoft:
+    memory.available: "4Gi"
+  evictionSoftGracePeriod:
+    memory.available: "1m30s"
 
 upstream_dns_servers:
   - "{{ lookup('env', 'WORKSTATION_BOOTSTRAP_NAMESERVER_ADDRESS_0') }}"

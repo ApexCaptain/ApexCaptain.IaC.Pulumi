@@ -5,7 +5,8 @@
 | **등록일** | 2026-11-21 |
 | **영역** | vault-secrets-operator Helm 차트 (`k8s-workstation-system`) |
 | **관련 코드** | `common/utils/src/configs/versions.config.ts` (`vaultSecretOperator`), `infra/k8s-workstation-system/src/components/vault-secrets-operator/vault-secrets-operator.helm-chart.component.ts` |
-| **상태** | **보류** — 차트 2.0.0은 나왔으나 공식 릴리스 노트 없음. 노트 확인 후 진행 |
+| **상태** | **보류** — Artifact Hub·Docker Hub에 2.0.0은 있으나 GitHub release/CHANGELOG 공식 노트 없음. 노트 확인 후 진행 |
+| **점검일** | 2026-12-08 |
 
 ## 배경
 
@@ -13,9 +14,10 @@
 
 ## 현재 상태
 
-- 클러스터·SSOT: 차트 `1.6.2` (앱 1.6.2)
-- 최신: 차트 `2.0.0` (앱 2.0.0)
-- VSO 리소스 13개 (VaultConnection·VaultAuth·VaultStaticSecret 등)가 `secrets.hashicorp.com/v1beta1` 사용
+- 클러스터·SSOT: 차트 `1.6.2` (앱 1.6.2). Deployment에 `kube-rbac-proxy` 사이드카 유지
+- Artifact Hub latest / Docker Hub tag: `2.0.0` (이미지 last_updated 2026-11-12)
+- GitHub: `v2.0.0` release **404**, `main` Chart.yaml·CHANGELOG 최신은 여전히 **1.6.2** (2026-12-08)
+- VSO 리소스 (VaultConnection·VaultAuth·VaultStaticSecret 등)가 `secrets.hashicorp.com/v1beta1` 사용
 
 ## 실측 (차트 1.6.2 vs 2.0.0, 현재 user values로 `helm template`)
 
@@ -30,13 +32,13 @@
 
 ## 문제
 
-- 공식 CHANGELOG 최신 항목이 1.6.2(2026-10-21). GitHub `v2.0.0` 릴리스 페이지 404 (2026-11-21 확인)
-- 메이저 버전의 동작 변경(breaking change)을 확인할 수 없다
+- 차트·이미지는 2.0.0이 배포됐지만, 공식 CHANGELOG 최신 항목은 1.6.2(2026-10-21). GitHub `v2.0.0` release·tag **404** (2026-11-21·2026-12-08)
+- 메이저 버전의 동작 변경(breaking change)을 릴리스 노트로 확인할 수 없다 (차트 values diff만으로는 부족)
 - VSO 장애 시 기존 Secret은 남지만 회전·갱신이 멈춘다 (Vault CA 회전 이력: [Vault CA 회전 신뢰 전파](2026-10-25-vault-ca-rotation-trust-propagation.md))
 
 ## 추천
 
-공식 릴리스 노트 공개까지 보류. 공개되면 breaking change 확인 → 코드 정리 → 단독 배포.
+공식 릴리스 노트(CHANGELOG / GitHub release) 공개까지 보류. 공개되면 breaking change 확인 → `kubeRbacProxy` 삭제 → 단독 배포.
 
 ## 수용 기준
 
@@ -57,3 +59,4 @@
 | 일시 | 내용 |
 |------|------|
 | 2026-11-21 | 등록. Nova 기반 차트 최신화 중 메이저라 분리. 차트 diff 실측, 릴리스 노트 부재로 보류 |
+| 2026-12-08 | 재확인. 클러스터·SSOT 1.6.2 유지. Artifact Hub/Docker Hub 2.0.0 존재. GitHub release·CHANGELOG·main Chart는 1.6.2. 보류 유지 |

@@ -9,18 +9,18 @@
 | **선행** | [PR CI 검증 파이프라인](../resolved/2026-09-11-pr-ci-validation-pipeline.md) — `pulumi preview`·OIDC를 범위 밖으로 명시 |
 | **관련** | [stateful protect](../resolved/2026-10-17-stateful-resource-protect.md) (선행 충족), [pr-validation 속도](../resolved/2026-11-04-pr-validation-speedup.md) (preview는 범위 밖) |
 | **상태** | **보류** — 2026-10-19 사용자 결정. 재개 시 클러스터 도달 경로·자격 증명 방식부터 결정 |
-| **점검일** | 2026-11-11 |
+| **점검일** | 2026-12-08 |
 
-## 현재 상태 (2026-11-11 코드·클러스터 대조)
+## 현재 상태 (2026-12-08 코드 대조)
 
 - **증상 그대로.** CI에 `pulumi preview` / drift 감지 워크플로·Job 없음. 로컬 `pnpm pulumi:preview` / 스택별 `pulumi:preview`만 존재.
-- **`pr-validation`** (`ubuntu-latest`, 시크릿 없음): Checkout(`fetch-depth: 0`) → pnpm/Node → install → turbo `.turbo` cache → `ai:doctor` → `scripts/toolchain/ci-pr-build-workspaces.sh`(`turbo --affected` 또는 루트 변경 시 전량) → `test:scripts` → `pnpm exec projen eslint`. preview 단계 없음.
-- **워크플로 목록** (`.github/workflows/`): `pr-validation`, `upgrade-develop`, `auto-merge-develop`, `pull-request-lint`, `docs-issue-mirror`. preview/drift 전용 없음.
-- **`upgrade-develop`**: 주간 의존성 업그레이드. Pulumi CLI + `PULUMI_ACCESS_TOKEN`은 `projen upgrade`용. preview/검증 없음 → 업그레이드 PR도 preview 없이 머지 가능.
-- **스택 5개** (`infra/`): `cloudflare`, `github`, `k8s-workstation-system`, `k8s-workstation-apps`, `k8s-workstation-tools`. 각각 `pulumi:preview` / `pulumi:up`(`preview --expect-no-changes \|\| up`) 스크립트 있음.
-- **K8s 도달**: system/apps/tools는 ESC `workstationKubeconfig`로 provider 구성. Cloudflare Zero Trust(`k8s-workstation-tools` zero-trust phase)는 **메인 PC RDP/SSH**(사설 라우트 `/32`, Gateway 3389·8022)만. K8s apiserver용 private route/hostname **없음**. cloudflared connector는 클러스터 안에 있으나 API 노출 용도가 아님.
-- **클러스터 CronJob**: backup·sftp 등만. `pulumi preview` / drift CronJob **없음** (MCP `batch/v1 CronJob` 전역 목록 확인).
-- **선행**: stateful `protect` 반영 완료(2026-10-17). pr-validation 속도 개선 완료(2026-11-04) — preview는 계속 별 이슈.
+- **워크플로 목록** (`.github/workflows/`): `pr-validation`, `upgrade-develop`, `auto-merge`, `pull-request-lint`, `docs-issue-mirror`. preview/drift 전용 없음. (파일명 `auto-merge.yml` — 예전 문서의 `auto-merge-develop`과 동일 역할.)
+- **`pr-validation`**: Checkout → pnpm/Node → install → turbo cache → `ai:doctor` → affected build → `test:scripts` → eslint. preview 단계 없음.
+- **`upgrade-develop`**: 주간 의존성 업그레이드. Pulumi CLI + `PULUMI_ACCESS_TOKEN`은 `projen upgrade`용. preview 없음.
+- **스택 5개** (`infra/`): `cloudflare`, `github`, `k8s-workstation-system`, `k8s-workstation-apps`, `k8s-workstation-tools`.
+- **K8s 도달·Zero Trust**: 2026-11-11 판정과 동일 — apiserver용 private route 없음. RDP/SSH만.
+- **클러스터**: `pulumi preview` / drift CronJob 없음 (백업·sftp Cron만).
+- **선행**: stateful `protect`(2026-10-17), pr-validation 속도(2026-11-04) 완료 — preview는 계속 별 이슈.
 
 ## 배경
 
@@ -72,3 +72,4 @@
 | 2026-10-17 | 등록. 프로젝트 평가에서 도출 |
 | 2026-10-19 | 보류. 재개 시 후보 추가 검토: Cloudflare Zero Trust Tunnel(`f087b2a`, `k8s-workstation-tools`)로 K8s API 도달 가능 여부 (미확인) |
 | 2026-11-11 | 코드·클러스터 재점검. preview/drift CI·CronJob 여전히 없음. `pr-validation`은 turbo cache·`--affected`·`test:scripts`로 바뀌었으나 preview는 미포함. Zero Trust는 메인 PC RDP/SSH만 — K8s API 라우트 없음. 상태 보류 유지 |
+| 2026-12-08 | 재확인. 워크플로 5개만·preview/drift 없음. 상태 보류 유지 |

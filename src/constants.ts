@@ -136,7 +136,7 @@ export const constants = (() => {
         name: 'authentik',
         converterVersion: terraformBridgeConverterVersion,
         providerSource: 'goauthentik/authentik',
-        providerVersion: '2026.8.2',
+        providerVersion: '2026.11.0',
       }),
       // https://registry.terraform.io/providers/argoproj-labs/argocd/latest
       argocd: new TerraformBridgedProvider({

@@ -5,7 +5,8 @@
 | **등록일**    | 2026-09-15                                                                                                                                |
 | **영역**      | workstation 클러스터 PVC 오프사이트 백업. `k8s-workstation-system` / `apps` / `tools`, Pulumi ESC                                         |
 | **관련 코드** | `common/custom-resources` (`PvcSnapshotArchiveV1`, `VaultRaftArchiveV1`), `infra/k8s-workstation-system` (Platform·`VaultBackupComponent`), `infra/k8s-workstation-tools` (`QbittorrentBackupComponent`·`VikunjaBackupComponent`), `infra/k8s-workstation-apps` (`JellyfinBackupComponent`), ESC |
-| **상태**      | **진행중** — **Phase 1 종료** (2026-09-19): Cron·retention·복호화·`backup.tar.zst` 추출까지 검증. **다음:** Phase 2(Lane A 확장)·Lane B는 일정 없이 순차 진행. Coder 워크스페이스 PVC 백업은 **보류** (2026-11-03) |
+| **상태**      | **진행중** — **Phase 1 종료** (2026-09-19). DR Cron 4종 **주 1회 요일 분산**·`keepWithin=30d` 운영 중(2026-12-04). **다음:** Phase 2 잔여(Postgres dump·복구 런북)·Lane B(유료). Coder 워크스페이스 PVC 백업 **보류** (2026-11-03) |
+| **점검일**    | 2026-12-08 |
 
 ## 배경
 
@@ -33,18 +34,18 @@
 | -------------------------------- | ---------------------------------------- |
 | pCloud ESC/Secret                | ESC sync 완료. system: NS / Secret / ConfigMap(`clusterName`) / Lease `dr`·`media` / `longhorn-snap` |
 | VolumeSnapshot / CSI snapshotter | 적용됨. NS `snapshot-controller` (Deployment 1/1, v8.6.0). VSC `longhorn-snap` (`driver.longhorn.io`, `type: snap`, Delete) |
-| 백업 CronJob/컴포넌트            | Vault·Vikunja·qBit·Jellyfin config — **주 1회 12:00 KST 요일 분산** (월/화/수/목), 전부 **`keepWithin=30d`**. `dr` Lease. Jellyfin worker: `zstd -T1 -6`, limit 3Gi, `/work` 8Gi |
+| 백업 CronJob/컴포넌트            | Vault·Vikunja·qBit·Jellyfin config — **주 1회 12:00 KST 요일 분산** (월/화/수/목), 전부 **`keepWithin=30d`**. `dr` Lease. `SLACK_NOTIFY_ON_SUCCESS=false`. Jellyfin worker: `zstd -T1 -6`, limit 3Gi, `/work` 8Gi |
+| 최근 Cron 실측 (2026-12-08)      | Vault 월 `lastSuccessfulTime` 2026-12-07 03:00Z. Vikunja 화 Job Complete ~79s (당일). qBit·Jellyfin은 수·목 대기 |
 | 구성 SSOT                        | 본 이슈 |
 | pCloud 용량 전략                 | POC 통과. Lane B는 유료 플랜 후 |
-| Coder 워크스페이스 PVC           | **보류 (2026-11-03)**. home·data·docker 모두 백업하지 않는다. 운영은 `coder-kata-ubuntu` `Primary-Kata`. 옛 Sysbox `Primary` PVC는 Bound 잔존 |
+| Coder 워크스페이스 PVC           | **보류 (2026-11-03)**. `coder-sysbox-ubuntu` ns **없음**. 운영 PVC는 `coder-kata-ubuntu` home/data/docker Bound만 |
 
-운영 홈이 Kata로 옮긴 뒤(2026-10-31):
+운영 홈이 Kata로 옮긴 뒤(2026-10-31) → Sysbox 제거 확인(2026-12-08):
 
-- `coder-kata-ubuntu`: home·docker **Block** 50Gi, data Filesystem 100Gi. 워크스페이스 Running
-- `coder-sysbox-ubuntu`: 옛 `Primary` PVC 3개 Bound. 워크스페이스 Pod 없음
-- Lane B "home 포함 확정"은 당시 Sysbox Filesystem home. Kata home은 Block이라 CSI 스냅샷 경로를 다시 봐야 한다. 2026-11-06 이후 Sysbox PVC 제거 예정이면 백업 대상을 Kata home으로 옮길지 이 이슈에서 결정
+- `coder-kata-ubuntu`: home·docker·data Bound (50/100/100 Gi). `coder-sysbox-ubuntu` 네임스페이스 없음
+- Lane B Coder home은 계속 보류. 다시 넣으려면 보류를 풀고 Kata Block 볼륨 스냅샷 경로를 새로 정한다
 
-2026-11-03 결정: Coder 워크스페이스 백업은 전부 **보류**한다. home 용량이 커서 pCloud에 올리기 부담이다. Kata home 백업 경로 재확인도 하지 않는다. 다시 넣으려면 이 이슈에서 보류를 풀고 범위를 새로 정한다.
+2026-11-03 결정: Coder 워크스페이스 백업은 전부 **보류**한다. home 용량이 커서 pCloud에 올리기 부담이다. 다시 넣으려면 이 이슈에서 보류를 풀고 범위를 새로 정한다.
 
 ## PVC 분류 (할당 용량)
 
@@ -374,3 +375,4 @@ ESC 스키마·`scripts/esc/sync.script.ts` 매핑은 Phase 2. Phase 1 POC는 �
 | 2026-12-04 | Jellyfin DR 12:00 Cron 1차 orch `WORKER_WAIT_SEC=1800` timeout → Slack 실패. Job backoff 재시도로 12:39 성공 (`…/2026-12-04_123033`). 원인: 매일 12:00 4종 동시 기동·Lease/I/O 겹침 |
 | 2026-12-04 | DR 스케줄 **요일 분산**(주 1회 12:00 KST): Vault 월 · Vikunja 화 · qBit 수 · Jellyfin 목. retention 전부 **`keepWithin=30d`**. IaC 반영, prod `up` 대기 |
 | 2026-12-04 | prod 반영: system#688 (Vault Cron targeted; authentik Duplicate URN 경고 있으나 Cron updated), tools#293 (qBit·Vikunja), apps#172 (Jellyfin). 클러스터 실측: `0 12 * * 1/2/3/4` · `KEEP_WITHIN=30d` |
+| 2026-12-08 | 재확인. Cron 4종 스케줄·30d·성공 알림 off 유지. Vault(월)·Vikunja(화) 최근 성공. Sysbox ns 없음·Kata PVC만. Phase 2 잔여(Postgres·런북)·Lane B 불변 |

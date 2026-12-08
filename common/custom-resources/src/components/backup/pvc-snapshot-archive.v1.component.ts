@@ -406,6 +406,8 @@ export const PvcSnapshotArchiveV1Component = utils.functions.defineComponent(
       spec: {
         restartPolicy: 'Never' as const,
         serviceAccountName: serviceAccount.metadata.name,
+        // 메모리 압박 시 플랫폼보다 먼저 축출 (@see PriorityClass workload-batch)
+        priorityClassName: 'workload-batch',
         containers: [
           {
             name: 'orchestrator',

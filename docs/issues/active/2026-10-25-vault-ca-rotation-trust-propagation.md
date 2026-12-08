@@ -5,8 +5,9 @@
 | **등록일** | 2026-10-25 |
 | **영역** | Vault 내부 CA (cert-manager), istio-ingressgateway TLS origination, VSO, sftp adapter (`k8s-workstation-system` / `-tools` / `-apps`) |
 | **관련 코드** | `infra/k8s-workstation-system/src/components/vault/vault.helm-chart.component.ts` (CA Certificate), `.../vault/vault.service-mesh.component.ts`, `.../vault-secrets-operator/vault-secrets-operator.resources.component.ts`, `common/custom-resources/src/components/adapter/sftp.v3.component.ts` |
-| **상태** | **적용** — A(CA 장수명 + 키 고정) 필수 수용 기준 충족. CA revision 4, 만료 2036-10-22, 다음 갱신 2033-06-23 (2026-11-04 클러스터 재확인). 남은 것: **2027-01 말** 방법론 재검토 (+ 선택 알림) |
+| **상태** | **적용** — A(CA 장수명 + 키 고정) 필수 수용 기준 충족. CA revision 4, 만료 2036-10-22, 다음 갱신 2033-06-23 (2026-12-08 재확인·사본 4곳 serial 일치). 남은 것: **2027-01 말** 방법론 재검토 (+ 선택 알림) |
 | **재검토** | **2027-01 말** — 방법론 재검토 (사용자 요청) |
+| **점검일** | 2026-12-08 |
 
 ## 증상 (2026-10-25 19:03 KST)
 
@@ -146,3 +147,4 @@ A의 `rotationPolicy: Never`는 재발급해도 **같은 키**를 쓴다. 옛 CA
 | 2026-10-25 | tools·apps 배포 때 sftp bootstrap Job 2개가 새 CA 사본으로 Vault TLS·로그인·KV 읽기 성공. 전체 점검: 노드 Ready, 비정상 Pod 0, 최근 1시간 재시작 0, Warning 이벤트 0, Certificate 5/5, VSO 13/13, Vault unsealed, Longhorn 19 healthy, CNPG 3 healthy, 외부 엔드포인트 10개 정상 응답 |
 | 2026-10-26 04:01 | 새 10년 CA 사본으로 첫 정기 sftp reconcile CronJob(03:00 KST) jellyfin·qbittorrent 둘 다 성공, x509·unknown authority 오류 없음. 전체 점검 이상 없음 (Certificate 5/5, VSO 13/13, Vault unsealed, 외부 엔드포인트 10/10) |
 | 2026-11-04 | active 점검: CA Certificate revision 4, `duration: 87600h`, `rotationPolicy: Never`, notAfter 2036-10-22, renewalTime 2033-06-23. 필수 수용 기준 충족 → 상태 **적용**. 아카이브 아님(2027-01 말 방법론 재검토·선택 알림 남음) |
+| 2026-12-08 | 재확인: `vault-ca-certificate` Ready, rev 4, `duration: 87600h`, `rotationPolicy: Never`, notAfter 2036-10-22, renewalTime 2033-06-23. 사본 4곳(serial `4A3C4794…`) 원본과 일치. 선택 알림·방법론 재검토는 2027-01 말 |

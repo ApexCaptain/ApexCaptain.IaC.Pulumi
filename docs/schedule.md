@@ -10,11 +10,11 @@
 
 | 언제 | 할 일 | 문서 | 상태 |
 |---|---|---|---|
-| **2026-12 초** | VPA 3차 스냅. vault·argo applicationset·reloader 두 번째 OVER면 축소. 11월 주기는 10-30으로 대체 | [VPA 월간](ops/vpa-monthly.md) | ops · 매월 초 |
-| **2026-12 초** | kubelet eviction/reserved → `workload-batch` → Coder/qBit 부여 → 플랫폼은 기존 1e9 재사용. 11월 VPA 결과가 있으면 같이 보고 착수. 그 전 적용 없음 | [PriorityClass·eviction](issues/active/2026-09-13-priority-class-resource-protection.md) | 보류 |
+| **2027-01 초** | VPA 4차. grafana(1차 OVER)·qBit·coder 재확인. 직전 OVER 두 번째면 축소 | [VPA 월간](ops/vpa-monthly.md) | ops · 매월 초 |
+| **2027-01-04** | 보호 대상(Vault·istiod·ztunnel 등) memory 실측 → Guaranteed QoS (`limit=request`). 추측 수치 금지 | [PriorityClass·eviction](issues/active/2026-09-13-priority-class-resource-protection.md) | 적용 |
 | **2027-01 말** | Vault CA 회전 방법론 재검토: A 적용 결과, 정기 회전 필요성, ①②(trust-manager 배포·VSO Reloader) 또는 ①②③(옛·새 CA 병행) 도입 여부 | [Vault CA 회전 신뢰 전파](issues/active/2026-10-25-vault-ca-rotation-trust-propagation.md) | 적용 · 2027-01 말 재검토 |
 
-12월 PriorityClass는 VPA 3차(2026-12 초) 결과를 함께 본다. Longhorn 1.13 엔진 업그레이드는 **완료** ([resolved](issues/resolved/2026-10-07-longhorn-1-13-0-upgrade.md)) — K8s 1.36.5 업그레이드는 2026-11-06 **완료** ([resolved](issues/resolved/2026-10-13-kubernetes-1-36-upgrade.md)). Coder 런타임은 Kata (Sysbox 2026-11-06 제거).
+VPA 3차(2026-12-08) 완료: vault·applicationset·reloader 축소, argo server 상향. Istio SSOT·클러스터 **1.30.8**.
 
 ---
 
@@ -22,13 +22,12 @@
 
 | 트리거 | 할 일 | 문서 | 상태 |
 |---|---|---|---|
-| Istio **1.32.0+** 업그레이드 (2026-11-09 GA에 `hbone-stream-leak` 포함. 클러스터·SSOT는 1.30.7, 1.30.8엔 픽스 없음). #45198·#60074는 이미 닫힘 | Jellyfin을 ambient로 되돌린 뒤 Direct Play 시크 스트레스. sidecar injection만 제거하고 PeerAuthentication / AuthorizationPolicy는 유지 | [Jellyfin ambient Direct Play](issues/active/2026-08-17-jellyfin-ambient-mesh-direct-play-seek.md) | 완화 |
-| A/B 사용자 결정 (다음 Kubespray 전. A면 즉시 아카이브, B면 오버라이드 후 다음 실행에서 Gen_certs skip 확인) | 기본값 유지(A, 추천) / `force_etcd_cert_refresh: false`(B) | [etcd 인증서 재발급](issues/active/2026-11-06-etcd-cert-regeneration-on-kubespray-run.md) | 보류 |
-| 사용자 재개 결정 (2026-10-19 보류. 2026-11-11 재점검: CI·CronJob 여전히 없음. protect 선행 충족) | 클러스터 도달·자격 증명 결정 → 일일 drift 감지 → PR preview | [CI preview·drift](issues/active/2026-10-17-ci-pulumi-preview-drift.md) | 보류 |
+| Istio **1.32.0+** 업그레이드 (2026-11-09 GA에 `hbone-stream-leak` 포함. 클러스터·SSOT는 **1.30.8**, 패치 라인엔 픽스 없음). #45198·#60074는 이미 닫힘 | Jellyfin을 ambient로 되돌린 뒤 Direct Play 시크 스트레스. sidecar injection만 제거하고 PeerAuthentication / AuthorizationPolicy는 유지 | [Jellyfin ambient Direct Play](issues/active/2026-08-17-jellyfin-ambient-mesh-direct-play-seek.md) | 완화 |
+| 사용자 재개 결정 (2026-10-19 보류. 2026-12-08 재점검: CI·CronJob 여전히 없음. protect 선행 충족) | 클러스터 도달·자격 증명 결정 → 일일 drift 감지 → PR preview | [CI preview·drift](issues/active/2026-10-17-ci-pulumi-preview-drift.md) | 보류 |
 | pCloud 백업 복원 검증 착수 | 재구축·복원 런북 작성 + 실복원 1회 | [DR 런북](issues/active/2026-10-17-dr-rebuild-runbook.md) | 보류 |
 | CI가 GitOps `main`에 이미지 태그 자동 push 시작 | `repos/gitops` behind 상태에서 commit 시 guard hook deny 실확인 → 통과 시 `docs/issues/resolved` 이동 | [GitOps 로컬 클론](issues/active/2026-10-21-gitops-repo-local-clone.md) | 적용 |
-| VSO 2.0.0 공식 릴리스 노트 공개 (2026-11-21 기준 CHANGELOG 1.6.2까지, `v2.0.0` release 404) | breaking change 확인 → `kubeRbacProxy` values 삭제 → 차트 2.0.0 단독 배포 | [VSO 2.0.0 업그레이드](issues/active/2026-11-21-vault-secrets-operator-2-0-upgrade.md) | 보류 |
-| Phase 2(Lane A 확장)·Lane B 순차 / 유료 플랜 | Lane A 확장 후 Lane B (jellyfin-media·qbit-complete). Coder 워크스페이스 백업은 보류 (2026-11-03) | [pCloud PVC 백업](issues/active/2026-09-15-pcloud-pvc-encrypted-backup.md) | 진행중 |
+| VSO 공식 릴리스 노트 공개 (Artifact Hub/Docker에 2.0.0 있음. GitHub release·CHANGELOG는 2026-12-08 기준 여전히 1.6.2) | breaking change 확인 → `kubeRbacProxy` values 삭제 → 차트 2.0.0 단독 배포 | [VSO 2.0.0 업그레이드](issues/active/2026-11-21-vault-secrets-operator-2-0-upgrade.md) | 보류 |
+| Phase 2(Lane A 확장)·Lane B 순차 / 유료 플랜 | Lane A 잔여(Postgres dump·복구 런북) 후 Lane B (jellyfin-media·qbit-complete). Coder 워크스페이스 백업은 보류 (2026-11-03). DR Cron 주 1회·30d 운영 중 | [pCloud PVC 백업](issues/active/2026-09-15-pcloud-pvc-encrypted-backup.md) | 진행중 |
 ---
 
 ## 갱신

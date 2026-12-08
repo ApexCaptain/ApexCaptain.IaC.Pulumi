@@ -1,6 +1,6 @@
 # Pluto Diagnosis Report
 
-Generated at ```2026-12-01```
+Generated at ```2026-12-08```
 
 Target Kubernetes Version: ```v1.37.0```
 

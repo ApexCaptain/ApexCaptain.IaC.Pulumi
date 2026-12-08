@@ -37,6 +37,8 @@ interface IstioHelmChartComponentArgsShape {
     proxyOutpostName: string;
     proxyOutpostProviderName: string;
   };
+  /** istiod에만 부여. ztunnel·cni는 차트 기본 `system-node-critical` 유지 */
+  platformPriorityClassName: string;
   providers: {
     kubernetes: kubernetes.Provider;
   };
@@ -161,6 +163,8 @@ export const IstioHelmChartComponent = utils.functions.defineComponent(
               clusterName: args.topology.clusterName,
             },
             network: args.topology.network,
+            // PriorityClass — docs/issues/active/2026-09-13-priority-class-resource-protection.md
+            priorityClassName: args.platformPriorityClassName,
           },
           meshConfig: {
             defaultConfig: {

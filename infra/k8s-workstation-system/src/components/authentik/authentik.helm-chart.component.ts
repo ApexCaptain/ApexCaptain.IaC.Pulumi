@@ -158,6 +158,14 @@ export const AuthentikHelmChartComponent = utils.functions.defineComponent(
               size: args.pvc.postgresql.size,
               storageClass: args.pvc.postgresql.storageClass,
             },
+            // PG18 기본 io_method=worker_io 가 이 호스트에서 SIGKILL/false recovery 유발.
+            // max_connections: Authentik 워커·서버 동시 접속 + advisory lock 여유.
+            postgresql: {
+              parameters: {
+                io_method: 'sync',
+                max_connections: '300',
+              },
+            },
             inheritedMetadata: {
               labels: {
                 'istio.io/dataplane-mode': 'none',
@@ -227,6 +235,11 @@ export const AuthentikHelmChartComponent = utils.functions.defineComponent(
             service: {
               servicePortHttp: authentikServerServiceHttpPort,
             },
+            // cri-containerd AppArmor가 gunicorn when_ready의 SIGUSR1을 DENY → Ready 실패.
+            podAnnotations: {
+              'container.apparmor.security.beta.kubernetes.io/server':
+                'unconfined',
+            },
             env: [
               {
                 name: 'AUTHENTIK_HOST',
@@ -272,6 +285,11 @@ export const AuthentikHelmChartComponent = utils.functions.defineComponent(
             },
           },
           worker: {
+            // cri-containerd AppArmor가 worker 신호도 DENY — server와 동일 완화.
+            podAnnotations: {
+              'container.apparmor.security.beta.kubernetes.io/worker':
+                'unconfined',
+            },
             volumes: [
               {
                 name: authentikPostgresqlCredSecretName,

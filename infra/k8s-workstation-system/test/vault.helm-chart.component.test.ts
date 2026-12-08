@@ -59,6 +59,7 @@ async function inflate() {
         kubeconfig: '{}',
         bootstrapTokenEncryptionKey: 'unit-key',
       },
+      priorityClassName: 'k8s-cluster-critical',
       providers: {
         kubernetes: new kubernetes.Provider('unit-k8s', { kubeconfig: '{}' }),
       },
@@ -102,6 +103,7 @@ describe('VaultHelmChartComponent', () => {
     expect(values.global.tlsDisable).toBe(false);
     expect(values.injector.enabled).toBe(false);
     expect(values.server.dev.enabled).toBe(false);
+    expect(values.server.priorityClassName).toBe('k8s-cluster-critical');
     expect(values.server.dataStorage).toMatchObject({
       enabled: true,
       size: '10Gi',

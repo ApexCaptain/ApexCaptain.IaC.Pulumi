@@ -9,7 +9,7 @@ packages:
     version: 1.5.1
     parameters:
       - goauthentik/authentik
-      - 2026.8.2
+      - 2026.11.0
   argocd:
     source: terraform-provider
     version: 1.5.1

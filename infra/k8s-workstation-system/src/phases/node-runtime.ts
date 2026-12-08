@@ -3,10 +3,20 @@ import * as utils from '@common/utils/src';
 import * as components from '../components';
 import { SystemProviders } from './providers';
 
-/** 노드 런타임 계층: CNI 리소스, Kata·GPU RuntimeClass. */
+/** 노드 런타임 계층: PriorityClass, CNI 리소스, Kata·GPU RuntimeClass. */
 export const deployNodeRuntime = (deps: { providers: SystemProviders }) => {
   const commonEsc = nexus.esc.commonEsc;
   const { workstationK8sProvider } = deps.providers;
+
+  // PriorityClass — Helm/워크로드가 참조하기 전에 존재해야 함
+  const priorityClass = new components.priorityClass.PriorityClassComponent(
+    'priorityClass',
+    {
+      providers: {
+        kubernetes: workstationK8sProvider,
+      },
+    },
+  );
 
   // Cilium
   const ciliumResources = new components.cilium.CiliumResourcesComponent(
@@ -54,6 +64,7 @@ export const deployNodeRuntime = (deps: { providers: SystemProviders }) => {
     );
 
   return {
+    priorityClass,
     ciliumResources,
     kata,
     gpuRuntimeClass,
