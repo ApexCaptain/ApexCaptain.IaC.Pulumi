@@ -1,0 +1,25 @@
+---
+# Host inotify sysctl (pre-configure)
+#
+# containerd/Kata shim 이 inotify watcher 를 만들 때 max_user_instances(기본 128)에
+# 걸리면 RunPodSandbox 가 "Creating watcher returned error too many open files" 로 실패한다.
+# @see docs/issues/resolved/2026-12-08-host-inotify-kata-sandbox.md
+
+- name: Persist k8s inotify sysctl drop-in
+  ansible.builtin.copy:
+    dest: "{{ configure_inotify_sysctl_conf }}"
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Coder/Kata sandbox: containerd shim needs many inotify instances
+      fs.inotify.max_user_instances = {{ configure_inotify_max_user_instances }}
+      fs.inotify.max_user_watches = {{ configure_inotify_max_user_watches }}
+
+- name: Apply inotify sysctl from drop-in
+  ansible.builtin.command:
+    argv:
+      - sysctl
+      - -p
+      - "{{ configure_inotify_sysctl_conf }}"
+  changed_when: false

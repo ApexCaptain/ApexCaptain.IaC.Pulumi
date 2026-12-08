@@ -1,0 +1,5 @@
+---
+# Host inotify limits for containerd/Kata sandbox watchers
+configure_inotify_sysctl_conf: /etc/sysctl.d/99-k8s-inotify.conf
+configure_inotify_max_user_instances: 1024
+configure_inotify_max_user_watches: 524288

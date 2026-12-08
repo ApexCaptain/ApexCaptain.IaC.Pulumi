@@ -7,10 +7,12 @@
 #   2. longhorn-disks         Longhorn 디스크 (host_vars)
 #   3. init-wol               Wake-on-LAN
 #   4. network-carrier-loss   링크 끊김 시 IP 유지 (IgnoreCarrierLoss)
-#   5. install-nvidia-driver  GPU driver staging (reboot 없음)
-#   6. verify-nvidia-driver   nvidia-smi 확인 / 수동 reboot 안내 (reboot 없음)
+#   5. configure-inotify      containerd/Kata inotify 한도
+#   6. install-nvidia-driver  GPU driver staging (reboot 없음)
+#   7. verify-nvidia-driver   nvidia-smi 확인 / 수동 reboot 안내 (reboot 없음)
 #
 # 4번만: pnpm ansible:preConfigure --tags network-carrier-loss
+# 5번만: pnpm ansible:preConfigure --tags configure-inotify
 
 - name: Pre-Configure Workstation
   hosts: k8s_cluster
@@ -22,5 +24,7 @@
     - role: init-wol
     - role: network-carrier-loss
       tags: [network-carrier-loss]
+    - role: configure-inotify
+      tags: [configure-inotify]
     - role: install-nvidia-driver
     - role: verify-nvidia-driver
