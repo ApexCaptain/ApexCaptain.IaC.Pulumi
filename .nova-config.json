@@ -2,7 +2,7 @@
   "poll-artifacthub": true,
   "url": [
     "https://jellyfin.github.io/jellyfin-helm",
-    "https://istio-release.storage.googleapis.com/charts",
+    "https://blob.istio.io/istio-release/charts",
     "https://charts.jetstack.io",
     "https://charts.goauthentik.io",
     "https://helm.releases.hashicorp.com",

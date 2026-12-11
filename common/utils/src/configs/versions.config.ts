@@ -10,7 +10,7 @@
 export const vaultVersion = '2.0.4';
 
 /** Istio 차트 = control plane = sidecar proxyv2. 올린 뒤에는 sidecar 워크로드를 재시작한다. */
-export const istioVersion = '1.30.8';
+export const istioVersion = '1.32.1';
 
 export const helmChartVersions = Object.freeze({
   gpuOperator: 'v26.7.3',
@@ -18,23 +18,23 @@ export const helmChartVersions = Object.freeze({
   snapshotController: '5.4.1',
   vault: '0.35.0',
   istio: istioVersion,
-  postgresqlOperator: '0.29.2',
-  redisOperator: '0.27.0',
+  postgresqlOperator: '0.30.0',
+  redisOperator: '0.28.0',
   longhorn: '1.13.0',
-  authentik: '2026.8.7',
+  authentik: '2026.11.0',
   vpa: '5.2.1',
   goldilocks: '11.3.2',
   vaultSecretOperator: '1.6.2',
   reloader: '2.2.21',
   argoRollouts: '2.43.12',
-  argoCd: '10.20.2',
-  opentelemetryOperator: '0.130.0',
-  victoriaMetrics: '0.52.0',
-  loki: '21.6.4',
-  tempo: '3.2.1',
-  grafana: '14.7.0',
+  argoCd: '10.20.9',
+  opentelemetryOperator: '0.131.0',
+  victoriaMetrics: '0.53.0',
+  loki: '22.0.0',
+  tempo: '3.2.2',
+  grafana: '15.0.0',
   jellyfin: '3.7.0',
-  coder: '2.39.5',
+  coder: '2.40.1',
   vikunja: '0.16.0',
 } as const);
 
@@ -53,8 +53,8 @@ export const containerImages = Object.freeze({
    * 라우팅/방화벽 동작이 태그마다 달라질 수 있음 (eth0 bind stall).
    */
   gluetun: 'qmcgaw/gluetun:v3.41.3',
-  /** sidecar 주입 템플릿의 istio-validation을 덮어쓸 때(Kata 워크스페이스) 쓰는 이미지. istio 차트 기본 hub·variant */
-  istioProxyv2: `registry.istio.io/release/proxyv2:${istioVersion}-distroless`,
+  /** sidecar 주입 템플릿의 istio-validation을 덮어쓸 때(Kata 워크스페이스) 쓰는 이미지. istiod 기본 hub(`docker.io/istio`)·distroless */
+  istioProxyv2: `docker.io/istio/proxyv2:${istioVersion}-distroless`,
   cloudflared:
     'cloudflare/cloudflared:2026.10.4@sha256:c6c7ae1d5dfdcb094ad344ed68ccffc26635c9c6be80965664c33baf064b0515',
 } as const);

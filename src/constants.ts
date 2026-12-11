@@ -185,7 +185,7 @@ export const constants = (() => {
     'jellyfin.github.io/jellyfin-helm':
       'https://jellyfin.github.io/jellyfin-helm',
     'istio-release.storage.googleapis.com/charts':
-      'https://istio-release.storage.googleapis.com/charts',
+      'https://blob.istio.io/istio-release/charts',
     'charts.jetstack.io': 'https://charts.jetstack.io',
     'charts.goauthentik.io': 'https://charts.goauthentik.io',
     'helm.releases.hashicorp.com': 'https://helm.releases.hashicorp.com',

@@ -160,10 +160,18 @@ export const AuthentikHelmChartComponent = utils.functions.defineComponent(
             },
             // PG18 기본 io_method=worker_io 가 이 호스트에서 SIGKILL/false recovery 유발.
             // max_connections: Authentik 워커·서버 동시 접속 + advisory lock 여유.
+            // max_parallel_maintenance_workers=0: 소형 PVC·mmap DSM 환경에서
+            // CREATE INDEX 가 BgworkerStartup 에 영구 hang (2026.11 events cov idx).
+            // tcp_keepalives_*: 삭제된 pod 의 zombie 세션이 advisory lock 을
+            // 수 시간 붙잡는 것 방지 (CNPG seccomp 로 pg_terminate_backend 불가).
             postgresql: {
               parameters: {
                 io_method: 'sync',
                 max_connections: '300',
+                max_parallel_maintenance_workers: '0',
+                tcp_keepalives_idle: '30',
+                tcp_keepalives_interval: '10',
+                tcp_keepalives_count: '3',
               },
             },
             inheritedMetadata: {
