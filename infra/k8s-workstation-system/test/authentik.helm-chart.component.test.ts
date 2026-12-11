@@ -132,11 +132,15 @@ describe('AuthentikHelmChartComponent', () => {
     });
   });
 
-  test('CNPG pins PG18 io_method=sync and max_connections=300', async () => {
+  test('CNPG pins PG18 io_method=sync and maintenance/keepalive params', async () => {
     const { dbCluster } = await inflate();
     expect(dbCluster!.inputs.spec.postgresql.parameters).toEqual({
       io_method: 'sync',
       max_connections: '300',
+      max_parallel_maintenance_workers: '0',
+      tcp_keepalives_idle: '30',
+      tcp_keepalives_interval: '10',
+      tcp_keepalives_count: '3',
     });
   });
 
